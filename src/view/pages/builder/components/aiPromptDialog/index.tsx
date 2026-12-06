@@ -37,6 +37,7 @@ export function AiPromptDialog({
           <FieldLabel htmlFor="form-ai-prompt">Instruções de análise</FieldLabel>
           <Textarea
             id="form-ai-prompt"
+            className="max-h-60 resize-y overflow-y-auto"
             maxLength={3000}
             {...register("aiPrompt")}
             placeholder="Descreva como a IA deve analisar as respostas selecionadas..."
