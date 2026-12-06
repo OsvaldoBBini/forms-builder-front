@@ -7,7 +7,8 @@ import {
   TextAlignStart,
   Save,
   Trash,
-  CircleArrowLeft} from "lucide-react"
+  CircleArrowLeft,
+  Sparkles} from "lucide-react"
 import { 
   Menubar, 
   MenubarContent, 
@@ -19,11 +20,13 @@ import {
 } from "@/components/ui/menubar";
 import { Spinner } from "@/components/ui/spinner";
 import { useNavigateTo } from "@/hooks/useNavigateTo";
+import type { IQuestionFieldType } from "../hooks/useFormBuilder";
 
 interface IOptionsMenu {
-  onMenuSelection: (fieldType: string) => void;
+  onMenuSelection: (fieldType: IQuestionFieldType) => void;
   handleSaveDialogOpen: () => void;
   handleUpdateFields: () => void;
+  handlePromptSelection: () => void;
   isUpdatingFields: boolean
 }
 
@@ -31,6 +34,7 @@ export function OptionsMenu({
   onMenuSelection,
   handleSaveDialogOpen,
   handleUpdateFields,
+  handlePromptSelection,
   isUpdatingFields
 }: IOptionsMenu) {
 
@@ -53,6 +57,13 @@ export function OptionsMenu({
             <Save />
             Salvar
             {isPending && <Spinner data-icon="inline-start"/>}
+          </MenubarTrigger>
+        </MenubarMenu>
+
+        <MenubarMenu>
+          <MenubarTrigger className="flex gap-2" onClick={handlePromptSelection}>
+            <Sparkles />
+            Instruções
           </MenubarTrigger>
         </MenubarMenu>
 

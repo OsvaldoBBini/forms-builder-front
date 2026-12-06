@@ -8,37 +8,72 @@ import { useMutation } from "@tanstack/react-query";
 import type { IForm } from "@/app/services/formsServices/createForms";
 import { formsServices } from "@/app/services/formsServices";
 import type { IFields } from "@/app/services/formsServices/updateFields";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   FORM_NAME_MAX_LENGTH,
   FORM_NAME_MIN_LENGTH,
 } from "@/utils/formNameValidation";
 
-const schema = z.object({
+const questionFieldSchema = z.object({
+  label: z.string(),
+  description: z.string().optional(),
+  fieldType: z.enum([
+    "shortAnswer",
+    "longAnswer",
+    "radioSelection",
+    "checkbox",
+    "selectField",
+  ]),
+  fieldId: z.string(),
+  options: z.array(
+    z.object({
+      value: z.string(),
+      index: z.string(),
+      linkedToAnotherQuestion: z
+        .object({ fieldId: z.string() })
+        .optional(),
+    })
+  ).optional(),
+  aiAnalysis: z.object({
+    shouldAnalyse: z.boolean(),
+  }),
+});
+
+const formSchema = z.object({
   formName: z.string()
     .trim()
     .min(FORM_NAME_MIN_LENGTH, `O nome do formulário deve ter pelo menos ${FORM_NAME_MIN_LENGTH} caracteres`)
     .max(FORM_NAME_MAX_LENGTH, `O nome do formulário deve ter no máximo ${FORM_NAME_MAX_LENGTH} caracteres`),
-})
+  aiPrompt: z.string().max(3000, "O prompt deve ter no máximo 3000 caracteres"),
+  fields: z.array(questionFieldSchema),
+});
+
+const schema = formSchema.pick({ formName: true, aiPrompt: true });
 
 type FormData = z.infer<typeof schema>
 
 const defaultValues = {
   formName: "",
+  aiPrompt: "",
 }
 
 interface IUseSaveFormProps {
   formId?: string;
   fields: IField[];
+  aiPrompt: string;
   companyId: string;
 }
 
-export function useSaveForm({ formId, fields, companyId }: IUseSaveFormProps) {
+export function useSaveForm({ formId, fields, aiPrompt, companyId }: IUseSaveFormProps) {
 
-  const { handleSubmit: hookFormSubmit, register, reset, formState: { errors } } = useForm<FormData>({
+  const { handleSubmit: hookFormSubmit, register, reset, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
       resolver: zodResolver(schema),
       defaultValues: defaultValues
   });
+
+  useEffect(() => {
+    setValue("aiPrompt", aiPrompt);
+  }, [aiPrompt, setValue]);
 
   const { mutateAsync: createForm, isPending: isCreating } = useMutation({
     mutationKey: ["createForm"],
@@ -53,8 +88,27 @@ export function useSaveForm({ formId, fields, companyId }: IUseSaveFormProps) {
   const handleUpdateFields = useCallback(async () => {
     if (!formId) return;
 
+    if (!(await trigger("aiPrompt"))) {
+      triggerToast({
+        toastType: "error",
+        toastMessage: "O prompt deve ter no máximo 3000 caracteres",
+        toastProps: { position: "top-center" }
+      });
+      return;
+    }
+
+    const validatedFields = formSchema.shape.fields.safeParse(fields);
+    if (!validatedFields.success) {
+      triggerToast({
+        toastType: "error",
+        toastMessage: "Não foi possível validar os campos do formulário",
+        toastProps: { position: "top-center" }
+      });
+      return;
+    }
+
     try {
-      await updateFields({formId, fields});
+      await updateFields({ formId, fields: validatedFields.data, aiPrompt: getValues("aiPrompt") });
       triggerToast({
         toastType: "success",
         toastMessage: "Campos atualizados com sucesso",
@@ -67,18 +121,25 @@ export function useSaveForm({ formId, fields, companyId }: IUseSaveFormProps) {
         toastProps: { position: "top-center" }
       });
     }
-  }, [fields, formId, updateFields]);
+  }, [fields, formId, getValues, trigger, updateFields]);
 
   const handleSubmit = hookFormSubmit(async (data: FormData) => {
     try {
-      const formData = {
-        formId: formId || crypto.randomUUID(),
+      const validatedForm = formSchema.safeParse({
         formName: data.formName,
-        fields: fields,
-        createdAt: new Date().toISOString(),
-      };
+        aiPrompt: data.aiPrompt,
+        fields,
+      });
 
-      await createForm(formData);
+      if (!validatedForm.success) {
+        triggerToast({
+          toastType: "error",
+          toastMessage: "Não foi possível validar os dados do formulário",
+        });
+        return;
+      }
+
+      await createForm(validatedForm.data);
 
       triggerToast({
         toastType: "success",

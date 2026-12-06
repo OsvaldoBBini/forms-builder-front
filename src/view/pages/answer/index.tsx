@@ -12,7 +12,7 @@ import React, { useCallback, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useParams } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import type { IField, IFieldOption } from "../builder/hooks/useFormBuilder";
+import type { IFieldOption } from "../builder/hooks/useFormBuilder";
 import { useNavigateTo } from "@/hooks/useNavigateTo";
 import { Button } from "@/components/ui/button";
 import { InitialLoader } from "@/components/loaders/initialLoader";
@@ -35,7 +35,12 @@ export function Answer() {
   });
   const isLoadingForm = isFormPending || isFetchingForm;
 
-  const dependency = useMemo(() => { return formFields && formFields.flatMap((field: IField) => 
+  const questionFields = useMemo(
+    () => formFields?.fields ?? [],
+    [formFields?.fields]
+  );
+
+  const dependency = useMemo(() => { return questionFields.flatMap((field) => 
     { 
       const haveDependency = (field.options ?? []).flatMap((option: IFieldOption) => {
        const dependentFileId = option?.linkedToAnotherQuestion?.fieldId
@@ -44,7 +49,7 @@ export function Answer() {
       return haveDependency
     }
   )
-  }, [formFields]);
+  }, [questionFields]);
 
   
   const { register, control, handleSubmit: hookFormSubmit } = useForm<FormValues>({
@@ -97,7 +102,7 @@ export function Answer() {
           )}
 
           <form className="flex flex-col gap-4" id="answer" onSubmit={handleSubmit}>
-            {formFields && formFields.map((field: any) => {
+            {questionFields.map((field) => {
               const FieldComponent = retrieveField(field.fieldType) as React.ElementType;
 
               const isDisabled = handleDisabled(field)

@@ -13,11 +13,11 @@ export interface IFieldOption {
 }
 
 export interface IFieldAiAnalysis {
-  prompt: string;
-  shouldAnalyse: boolean
+  shouldAnalyse: boolean;
 }
 
 export type IFieldType = "shortAnswer" | "longAnswer" | "radioSelection" | "checkbox" | "selectField";
+export type IQuestionFieldType = IFieldType;
 
 export interface IField { 
   label: string; 
@@ -26,6 +26,11 @@ export interface IField {
   fieldId: string, 
   options?: IFieldOption[]
   aiAnalysis: IFieldAiAnalysis
+}
+
+export interface IFormBuilderData {
+  fields: IField[];
+  aiPrompt: string;
 }
 
 function removeLinkedQuestion(field: IField, removedFieldId: string): IField {
@@ -54,7 +59,7 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
     refetchOnMount: "always"
   });
 
-  const fieldTypes = useMemo(() => [
+  const fieldTypes = useMemo<{ value: IQuestionFieldType; label: string }[]>(() => [
     {value: "shortAnswer", label: "Resposta curta"},
     {value: "longAnswer", label: "Resposta longa"},
     {value: "radioSelection", label: "Seleção única"},
@@ -69,15 +74,23 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
   }, []);
 
   const [fields, setFields] = useState<IField[]>([]);
+  const [aiPrompt, setAiPrompt] = useState("");
   const [selectedField, setSelectedField] = useState<IField | null>(null);
-  const [fieldToBuild, setFieldToBuild] = useState<string | null>(null);
+  const [fieldToBuild, setFieldToBuild] = useState<IQuestionFieldType | null>(null);
 
   useEffect(() => {
     if (formMode === "new") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setFields([]);
+      setAiPrompt("");
     } else if (formFields) {
-      setFields(formFields);
+      setFields(formFields.fields.map((field) => ({
+        ...field,
+        aiAnalysis: {
+          shouldAnalyse: field.aiAnalysis?.shouldAnalyse ?? false
+        }
+      })));
+      setAiPrompt(formFields.aiPrompt);
     }
   }, [formMode, formFields, setFields])
 
@@ -100,7 +113,7 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
     );
   };
 
-  const fieldTypesWithOptions = useMemo(() => ["radioSelection", "checkbox", "selectField"], []);
+  const fieldTypesWithOptions = useMemo<IQuestionFieldType[]>(() => ["radioSelection", "checkbox", "selectField"], []);
 
   const handleUpdate = useCallback((id: string, newFields: Partial<IField>) => {
     const updateField = (field: IField): IField => {
@@ -126,13 +139,14 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
     );
   }, [fieldTypesWithOptions]);
 
-  const handleMenuSelection = useCallback((fieldType: string | null) => {
+  const handleMenuSelection = useCallback((fieldType: IQuestionFieldType | null) => {
     setFieldToBuild(fieldType);
   }, []);
   
   return {
     fieldTypes,
     fields,
+    aiPrompt,
     selectedField,
     fieldToBuild,
     saveDialogOpen,

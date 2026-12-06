@@ -22,8 +22,8 @@ interface FormSaveInterface {
   open: boolean;
   onDialogStatus: () => void;
   onSaveForm: (event: any) => Promise<void>;
-  register: UseFormRegister<{ formName: string; }>
-  errors: FieldErrors<{ formName: string; }>
+  register: UseFormRegister<{ formName: string; aiPrompt: string }>
+  errors: FieldErrors<{ formName: string; aiPrompt: string }>
   isPending: boolean;
 }
 

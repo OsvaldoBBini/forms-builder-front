@@ -7,20 +7,25 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { FormSaveDialog } from "./components/saveDialog";
 import { useSaveForm } from "./hooks/useSaveForm";
 import { FieldCard } from "./components/fieldCard";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useFormBuilder } from "./hooks/useFormBuilder";
 import { useCompany } from "@/app/hooks/useCompany";
 import { InitialLoader } from "@/components/loaders/initialLoader";
 import { FormNameEditor } from "./components/formNameEditor";
+import { AiPromptDialog } from "./components/aiPromptDialog";
+import type { IQuestionFieldType } from "./hooks/useFormBuilder";
 
 export function Builder() {
 
   const companyId = useCompany((state) => state.companyId);
   const formMode = window.location.href.includes("new") ? "new" : "edit"; 
+  const [isPromptEditorOpen, setIsPromptEditorOpen] = useState(false);
+  const [newFieldCardKey, setNewFieldCardKey] = useState(() => crypto.randomUUID());
 
   const {
       fieldTypes,
       fields,
+      aiPrompt,
       selectedField,
       fieldToBuild,
       saveDialogOpen,
@@ -36,6 +41,13 @@ export function Builder() {
       isFetchingFields
     } = useFormBuilder(companyId as string, formMode);
 
+  const handleFieldMenuSelection = useCallback((fieldType: IQuestionFieldType | null) => {
+    if (fieldType) {
+      setNewFieldCardKey(crypto.randomUUID());
+    }
+    handleMenuSelection(fieldType);
+  }, [handleMenuSelection]);
+
   const { 
     register, 
     errors, 
@@ -43,18 +55,18 @@ export function Builder() {
     isCreating, 
     handleUpdateFields, 
     isUpdatingFields 
-  } = useSaveForm({ formId: formId, fields: fields, companyId: companyId || "" });
+  } = useSaveForm({ formId: formId, fields: fields, aiPrompt, companyId: companyId || "" });
 
-  const renderFieldCard = useCallback((fieldType: string) => {
+  const renderFieldCard = useCallback((fieldType: IQuestionFieldType) => {
     return (
         <FieldCard
-          key={crypto.randomUUID()} 
+          key={selectedField?.fieldId ?? newFieldCardKey}
           fieldType={fieldType} 
           fieldTypes={fieldTypes}
           questions={fields}
           selectedField={selectedField ? selectedField : null}
           onAddField={handleAddField} 
-          onMenuSelection={handleMenuSelection}
+          onMenuSelection={handleFieldMenuSelection}
           onEmptySelection={handleEmptySelection}
           onUpdate={handleUpdate}
         /> 
@@ -65,9 +77,10 @@ export function Builder() {
       fields, 
       selectedField, 
       handleAddField, 
-      handleMenuSelection, 
+      handleFieldMenuSelection, 
       handleEmptySelection, 
-      handleUpdate
+      handleUpdate,
+      newFieldCardKey
     ]
   );
     
@@ -127,12 +140,20 @@ export function Builder() {
 
       <footer className="mt-auto flex justify-center py-4">
         <OptionsMenu 
-          onMenuSelection={handleMenuSelection} 
+          onMenuSelection={handleFieldMenuSelection} 
           handleSaveDialogOpen={handleSaveDialogOpen}
           handleUpdateFields={handleUpdateFields}
+          handlePromptSelection={() => setIsPromptEditorOpen(true)}
           isUpdatingFields={isUpdatingFields}
         />
       </footer>
+
+      <AiPromptDialog
+        open={isPromptEditorOpen}
+        onOpenChange={setIsPromptEditorOpen}
+        register={register}
+        errors={errors}
+      />
 
       <FormSaveDialog  
         open={saveDialogOpen} 

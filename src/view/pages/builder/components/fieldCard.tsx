@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -10,13 +10,11 @@ import { useEffect, useState } from "react"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Circle, MoreVertical, Square } from "lucide-react"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import type { IField, IFieldOption } from "../hooks/useFormBuilder"
-import { Textarea } from "@/components/ui/textarea"
+import type { IField, IFieldOption, IQuestionFieldType } from "../hooks/useFormBuilder"
 
 const schema = z.object({
   label: z.string().min(1, 'Texto inválido'),
   description: z.string().optional(),
-  aiPrompt: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -24,10 +22,10 @@ type FormData = z.infer<typeof schema>;
 interface IFieldCard {
   selectedField: IField | null;
   questions: IField[];
-  fieldTypes: { value: string, label: string }[];
+  fieldTypes: { value: IQuestionFieldType, label: string }[];
   onEmptySelection: () => void;
-  fieldType: string;
-  onMenuSelection: (fieldType: string | null) => void;
+  fieldType: IQuestionFieldType;
+  onMenuSelection: (fieldType: IQuestionFieldType | null) => void;
   onAddField: (field: IField) => void;
   onUpdate: (id: string, newFields: Partial<IField>) => void;
 }
@@ -88,7 +86,6 @@ export function FieldCard(
       defaultValues: {
         label: selectedField?.label ?? "",
         description: selectedField?.description ?? "",
-        aiPrompt: selectedField?.aiAnalysis?.prompt ?? ""
       },
     });
 
@@ -96,14 +93,13 @@ export function FieldCard(
     reset({
       label: selectedField?.label ?? "",
       description: selectedField?.description ?? "",
-      aiPrompt: selectedField?.aiAnalysis?.prompt ?? ""
     });
   }, [selectedField, reset]);
 
   const handleSubmit = hookFormSubmit(
     (data) => { 
       const haveOptions = ["radioSelection", "checkbox", "selectField"].includes(fieldType) ? { options } : {};
-      const haveAiInstructions = { aiAnalysis: { prompt: data.aiPrompt ?? "", shouldAnalyse: hasAiAnalysis } };
+      const aiAnalysis = { aiAnalysis: { shouldAnalyse: hasAiAnalysis } };
 
       if (selectedField) {
         onUpdate(
@@ -113,7 +109,7 @@ export function FieldCard(
             description: data.description, 
             fieldType: fieldType, 
             ...haveOptions, 
-            ...haveAiInstructions 
+            ...aiAnalysis
           });
         onEmptySelection();
       }
@@ -126,7 +122,7 @@ export function FieldCard(
             fieldType: fieldType, 
             fieldId: crypto.randomUUID(), 
             ...haveOptions, 
-            ...haveAiInstructions 
+            ...aiAnalysis
           });
         onMenuSelection(null);
       }
@@ -220,29 +216,19 @@ export function FieldCard(
             </div>
           </CardContent>
         }
-        {
-          hasAiAnalysis && (
-            <>
-              <Separator className="w-full mt-4" />
-              <CardContent className="flex flex-col gap-2">
-                <FieldLabel htmlFor="aiPrompt">Instrução para análise de IA</FieldLabel>
-                <Field>
-                  <Textarea
-                    {...register("aiPrompt")}
-                    placeholder="Digite o prompt para análise de IA..." 
-                    id="aiPrompt"
-                    />
-                </Field>
-              </CardContent>
-            </>
-          )
-        }
-
         <Separator className="w-full mt-4" />
         <CardFooter className={`flex ${selectedField ? 'justify-between' : 'justify-end'} items-center`}>
            { 
             selectedField && 
-            <Select defaultValue={fieldType} onValueChange={(value) => onUpdate(selectedField?.fieldId || '', { fieldType: value })}>
+            <Select
+              defaultValue={fieldType}
+              onValueChange={(value) => {
+                const nextFieldType = fieldTypes.find((item) => item.value === value)?.value;
+                if (nextFieldType) {
+                  onUpdate(selectedField.fieldId, { fieldType: nextFieldType });
+                }
+              }}
+            >
               <SelectTrigger>
                 <SelectValue/>
               </SelectTrigger>
