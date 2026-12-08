@@ -5,6 +5,7 @@ import {
   CircleCheck,
   ListIndentIncrease,
   TextAlignStart,
+  PenLine,
   Save,
   Trash,
   CircleArrowLeft,
@@ -96,6 +97,10 @@ export function OptionsMenu({
               <MenubarItem onClick={() => onMenuSelection("selectField")}>
                 <ListIndentIncrease/>
                 Lista Suspensa
+              </MenubarItem>
+              <MenubarItem onClick={() => onMenuSelection("signature")}>
+                <PenLine />
+                Assinatura
               </MenubarItem>
             </MenubarGroup>
           </MenubarContent>

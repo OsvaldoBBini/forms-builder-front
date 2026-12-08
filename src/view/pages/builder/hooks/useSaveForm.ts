@@ -23,6 +23,7 @@ const questionFieldSchema = z.object({
     "radioSelection",
     "checkbox",
     "selectField",
+    "signature",
   ]),
   fieldId: z.string(),
   options: z.array(

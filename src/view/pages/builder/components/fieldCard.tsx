@@ -11,6 +11,10 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Circle, MoreVertical, Square } from "lucide-react"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import type { IField, IFieldOption, IQuestionFieldType } from "../hooks/useFormBuilder"
+import {
+  DEFAULT_SIGNATURE_FIELD_LABEL,
+  FormsSignatureField,
+} from "@/components/forms/formsSignatureField"
 
 const schema = z.object({
   label: z.string().min(1, 'Texto inválido'),
@@ -84,29 +88,33 @@ export function FieldCard(
   const { handleSubmit: hookFormSubmit, register, reset } = useForm<FormData>({
       resolver: zodResolver(schema),
       defaultValues: {
-        label: selectedField?.label ?? "",
+        label: selectedField?.label ?? (fieldType === "signature" ? DEFAULT_SIGNATURE_FIELD_LABEL : ""),
         description: selectedField?.description ?? "",
       },
     });
 
   useEffect(() => {
     reset({
-      label: selectedField?.label ?? "",
+      label: selectedField?.label ?? (fieldType === "signature" ? DEFAULT_SIGNATURE_FIELD_LABEL : ""),
       description: selectedField?.description ?? "",
     });
-  }, [selectedField, reset]);
+  }, [fieldType, selectedField, reset]);
+
+  const supportsOptions = ["radioSelection", "checkbox", "selectField"].includes(fieldType);
 
   const handleSubmit = hookFormSubmit(
     (data) => { 
-      const haveOptions = ["radioSelection", "checkbox", "selectField"].includes(fieldType) ? { options } : {};
+      const haveOptions = supportsOptions ? { options } : {};
+      const label = fieldType === "signature" ? DEFAULT_SIGNATURE_FIELD_LABEL : data.label;
+      const description = fieldType === "signature" ? undefined : data.description;
       const aiAnalysis = { aiAnalysis: { shouldAnalyse: hasAiAnalysis } };
 
       if (selectedField) {
         onUpdate(
           selectedField.fieldId, 
           { 
-            label: data.label, 
-            description: data.description, 
+            label,
+            description,
             fieldType: fieldType, 
             ...haveOptions, 
             ...aiAnalysis
@@ -117,8 +125,8 @@ export function FieldCard(
       else {
         onAddField(
           { 
-            label: data.label, 
-            description: data.description, 
+            label,
+            description,
             fieldType: fieldType, 
             fieldId: crypto.randomUUID(), 
             ...haveOptions, 
@@ -136,7 +144,7 @@ export function FieldCard(
   return (
     <form onSubmit={handleSubmit} id="text-field-form">
       <Card size="sm" className="mx-auto w-full flex flex-col gap-2">
-        <CardHeader className="p-2">
+        {fieldType !== "signature" && <CardHeader className="p-2">
           <CardTitle className="w-full flex items-center">
             <Field>
               <Input 
@@ -153,9 +161,9 @@ export function FieldCard(
                 {...register("description")}/>
             </Field>
           </CardDescription>
-        </CardHeader>
+        </CardHeader>}
         
-        { !["shortAnswer", "longAnswer"].includes(fieldType) &&
+        { supportsOptions &&
           <CardContent className="flex flex-col gap-2">
 
             {options.map((option, index) => (
@@ -216,6 +224,11 @@ export function FieldCard(
             </div>
           </CardContent>
         }
+        {fieldType === "signature" && (
+          <CardContent>
+            <FormsSignatureField />
+          </CardContent>
+        )}
         <Separator className="w-full mt-4" />
         <CardFooter className={`flex ${selectedField ? 'justify-between' : 'justify-end'} items-center`}>
            { 
@@ -258,35 +271,37 @@ export function FieldCard(
             </Button>
 
             
-              <>
-                <Separator orientation="vertical" />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm">
-                      <MoreVertical />
-                    </Button>
-                  </DropdownMenuTrigger>
+              {fieldType !== "signature" && (
+                <>
+                  <Separator orientation="vertical" />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm">
+                        <MoreVertical />
+                      </Button>
+                    </DropdownMenuTrigger>
 
-                  <DropdownMenuContent className="w-full" side="bottom" align="end">
-                    {!["shortAnswer", "longAnswer"].includes(fieldType) &&
-                      <>
-                        <DropdownMenuCheckboxItem 
-                            checked={linkedToAnotherQuestion} 
-                            onCheckedChange={handleToggleLinkedQuestion}>
-                          Ir para pergunta com base na resposta
-                        </DropdownMenuCheckboxItem>
-                        <DropdownMenuSeparator/>
-                      </>
-                    }
-                    <DropdownMenuCheckboxItem 
-                        checked={hasAiAnalysis} 
-                        onCheckedChange={() => setHasAiAnalysis(prevState => !prevState)}>
-                      Análise de resposta com IA
-                    </DropdownMenuCheckboxItem>
+                    <DropdownMenuContent className="w-full" side="bottom" align="end">
+                      {supportsOptions &&
+                        <>
+                          <DropdownMenuCheckboxItem
+                              checked={linkedToAnotherQuestion}
+                              onCheckedChange={handleToggleLinkedQuestion}>
+                            Ir para pergunta com base na resposta
+                          </DropdownMenuCheckboxItem>
+                          <DropdownMenuSeparator/>
+                        </>
+                      }
+                      <DropdownMenuCheckboxItem
+                          checked={hasAiAnalysis}
+                          onCheckedChange={() => setHasAiAnalysis(prevState => !prevState)}>
+                        Análise de resposta com IA
+                      </DropdownMenuCheckboxItem>
 
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </>
+              )}
           </div>
         </CardFooter>
       </Card>

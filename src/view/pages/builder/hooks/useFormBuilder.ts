@@ -16,7 +16,7 @@ export interface IFieldAiAnalysis {
   shouldAnalyse: boolean;
 }
 
-export type IFieldType = "shortAnswer" | "longAnswer" | "radioSelection" | "checkbox" | "selectField";
+export type IFieldType = "shortAnswer" | "longAnswer" | "radioSelection" | "checkbox" | "selectField" | "signature";
 export type IQuestionFieldType = IFieldType;
 
 export interface IField { 
@@ -64,7 +64,8 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
     {value: "longAnswer", label: "Resposta longa"},
     {value: "radioSelection", label: "Seleção única"},
     {value: "checkbox", label: "Múltipla escolha"},
-    {value: "selectField", label: "Campo de seleção"}
+    {value: "selectField", label: "Campo de seleção"},
+    {value: "signature", label: "Assinatura"}
   ], []);
   
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
