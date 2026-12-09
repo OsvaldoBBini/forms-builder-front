@@ -46,6 +46,11 @@ export function formatPhone(value: string) {
 }
 
 export function formatBirthDate(value: string) {
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (isoDate) {
+    return `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}`
+  }
+
   const digits = onlyDigits(value).slice(0, 8)
 
   if (digits.length <= 2) {

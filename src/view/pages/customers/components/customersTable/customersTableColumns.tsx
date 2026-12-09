@@ -4,7 +4,7 @@ import type { ICustomer } from "@/app/services/customersServices/getCustomers"
 import { ArrowUpDown, MoreHorizontal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { formatCpf, formatPhone } from "@/utils/formatDocuments"
+import { formatBirthDate, formatCpf, formatPhone } from "@/utils/formatDocuments"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +39,13 @@ export const columns = customersColumnsHelper.columns([
   customersColumnsHelper.accessor("phoneNumber", {
     header: "Telefone",
     cell: ({ getValue }) => formatPhone(getValue()),
+  }),
+  customersColumnsHelper.accessor("birthDate", {
+    header: "Data de nascimento",
+    cell: ({ getValue }) => {
+      const birthDate = getValue()
+      return birthDate ? formatBirthDate(birthDate) : "—"
+    },
   }),
   customersColumnsHelper.display({
     id: "actions",

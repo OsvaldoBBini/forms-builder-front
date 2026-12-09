@@ -8,7 +8,7 @@ import { customersServices } from "@/app/services/customersServices"
 import type { ICustomer } from "@/app/services/customersServices/getCustomers"
 import { useEffect } from "react"
 import type { IUpdateCustomer } from "@/app/services/customersServices/updateCustomers"
-import { onlyDigits } from "@/utils/formatDocuments"
+import { formatBirthDate, onlyDigits } from "@/utils/formatDocuments"
 
 interface CompanyDialogInterface {
   companyId: string;
@@ -16,16 +16,6 @@ interface CompanyDialogInterface {
   onDialogStatus: () => void;
   onEmptyCustomer: () => void;
 }
-
-const customerSchema = z.object({
-  fullName: z.string()
-    .min(1, 'O nome completo deve ter pelo menos uma letra')
-    .max(100, 'O nome completo deve ter no máximo 100 letras'),
-  email: z.email('Formato de email inválido').or(z.literal('')),
-  cpf: z.string().regex(/^\d{3}\.?\d{3}\.?\d{3}\-?\d{2}$/, 'Formato de CPF inválido'),
-  phoneNumber: z.string().regex(/^(?:\(?([1-9]{2})\)?\s?)?(?:((?:9\d|[2-9])\d{3})\-?(\d{4}))$/, 'Formato de número de telefone inválido'),
-  birthDate: z.string()
-})
 
 const birthDateSchema = z.string()
   .regex(/^\d{2}\/\d{2}\/\d{4}$/, "Informe a data no formato dd/mm/aaaa")
@@ -39,6 +29,16 @@ const birthDateSchema = z.string()
 
     return year > 0 && day > 0 && day <= (daysInMonth ?? 0)
   }, "Informe uma data de nascimento válida")
+
+const customerSchema = z.object({
+  fullName: z.string()
+    .min(1, 'O nome completo deve ter pelo menos uma letra')
+    .max(100, 'O nome completo deve ter no máximo 100 letras'),
+  email: z.email('Formato de email inválido').or(z.literal('')),
+  cpf: z.string().regex(/^\d{3}\.?\d{3}\.?\d{3}\-?\d{2}$/, 'Formato de CPF inválido'),
+  phoneNumber: z.string().regex(/^(?:\(?([1-9]{2})\)?\s?)?(?:((?:9\d|[2-9])\d{3})\-?(\d{4}))$/, 'Formato de número de telefone inválido'),
+  birthDate: birthDateSchema.or(z.literal(""))
+})
 
 const createCustomerSchema = customerSchema.extend({
   birthDate: birthDateSchema
@@ -95,6 +95,7 @@ export function useCustomersDialog({
       ...data,
       cpf: onlyDigits(data.cpf),
       phoneNumber: onlyDigits(data.phoneNumber),
+      birthDate: formatBirthDate(data.birthDate),
     }
 
     try {
