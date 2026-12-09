@@ -28,9 +28,14 @@ export interface IField {
   aiAnalysis: IFieldAiAnalysis
 }
 
+export interface IAiPrompt {
+  prompt: string;
+  enabled: boolean;
+}
+
 export interface IFormBuilderData {
   fields: IField[];
-  aiPrompt: string;
+  aiPrompt: IAiPrompt;
 }
 
 function removeLinkedQuestion(field: IField, removedFieldId: string): IField {
@@ -75,7 +80,7 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
   }, []);
 
   const [fields, setFields] = useState<IField[]>([]);
-  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiPrompt, setAiPrompt] = useState<IAiPrompt>({ prompt: "", enabled: false });
   const [selectedField, setSelectedField] = useState<IField | null>(null);
   const [fieldToBuild, setFieldToBuild] = useState<IQuestionFieldType | null>(null);
 
@@ -83,7 +88,7 @@ export function useFormBuilder(companyId: string, formMode: "new" | "edit") {
     if (formMode === "new") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setFields([]);
-      setAiPrompt("");
+      setAiPrompt({ prompt: "", enabled: false });
     } else if (formFields) {
       setFields(formFields.fields.map((field) => ({
         ...field,

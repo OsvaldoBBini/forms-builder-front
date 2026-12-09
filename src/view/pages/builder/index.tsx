@@ -50,6 +50,7 @@ export function Builder() {
 
   const { 
     register, 
+    control,
     errors, 
     handleSubmit, 
     isCreating, 
@@ -152,6 +153,7 @@ export function Builder() {
         open={isPromptEditorOpen}
         onOpenChange={setIsPromptEditorOpen}
         register={register}
+        control={control}
         errors={errors}
       />
 

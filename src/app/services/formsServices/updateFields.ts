@@ -1,9 +1,9 @@
-import type { IField } from "@/view/pages/builder/hooks/useFormBuilder";
+import type { IAiPrompt, IField } from "@/view/pages/builder/hooks/useFormBuilder";
 import { httpClient } from "../httpClient";
 
 export interface IFields{
   formId: string;
-  aiPrompt: string;
+  aiPrompt: IAiPrompt;
   fields: IField[];
 }
 

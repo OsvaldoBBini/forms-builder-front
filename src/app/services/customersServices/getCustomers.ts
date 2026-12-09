@@ -7,6 +7,7 @@ export interface ICustomer {
   fullName: string;
   cpf: string;
   phoneNumber: string;
+  birthDate?: string;
 } 
 
 interface CustomersResponse { data: { items: ICustomer[] } }

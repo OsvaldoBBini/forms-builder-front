@@ -40,34 +40,37 @@ const questionFieldSchema = z.object({
   }),
 });
 
-const formSchema = z.object({
+export const formSchema = z.object({
   formName: z.string()
     .trim()
     .min(FORM_NAME_MIN_LENGTH, `O nome do formulário deve ter pelo menos ${FORM_NAME_MIN_LENGTH} caracteres`)
     .max(FORM_NAME_MAX_LENGTH, `O nome do formulário deve ter no máximo ${FORM_NAME_MAX_LENGTH} caracteres`),
-  aiPrompt: z.string().max(3000, "O prompt deve ter no máximo 3000 caracteres"),
+  aiPrompt: z.object({
+    prompt: z.string().max(3000, "O prompt deve ter no máximo 3000 caracteres"),
+    enabled: z.boolean(),
+  }),
   fields: z.array(questionFieldSchema),
 });
 
 const schema = formSchema.pick({ formName: true, aiPrompt: true });
 
-type FormData = z.infer<typeof schema>
+export type FormData = z.infer<typeof schema>
 
 const defaultValues = {
   formName: "",
-  aiPrompt: "",
+  aiPrompt: { prompt: "", enabled: false },
 }
 
 interface IUseSaveFormProps {
   formId?: string;
   fields: IField[];
-  aiPrompt: string;
+  aiPrompt: FormData["aiPrompt"];
   companyId: string;
 }
 
 export function useSaveForm({ formId, fields, aiPrompt, companyId }: IUseSaveFormProps) {
 
-  const { handleSubmit: hookFormSubmit, register, reset, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
+  const { handleSubmit: hookFormSubmit, register, control, reset, setValue, getValues, trigger, formState: { errors } } = useForm<FormData>({
       resolver: zodResolver(schema),
       defaultValues: defaultValues
   });
@@ -159,7 +162,7 @@ export function useSaveForm({ formId, fields, aiPrompt, companyId }: IUseSaveFor
   });
 
   return {
-    register, errors, handleSubmit, isCreating, handleUpdateFields, isUpdatingFields
+    register, control, errors, handleSubmit, isCreating, handleUpdateFields, isUpdatingFields
   }
   
 }

@@ -17,13 +17,14 @@ import type { FieldErrors } from "node_modules/react-hook-form/dist/types/errors
 import { Spinner } from "@/components/ui/spinner"
 import { useNavigateTo } from "@/hooks/useNavigateTo"
 import { FORM_NAME_MAX_LENGTH } from "@/utils/formNameValidation"
+import type { FormData } from "../../hooks/useSaveForm"
 
 interface FormSaveInterface {
   open: boolean;
   onDialogStatus: () => void;
   onSaveForm: (event: any) => Promise<void>;
-  register: UseFormRegister<{ formName: string; aiPrompt: string }>
-  errors: FieldErrors<{ formName: string; aiPrompt: string }>
+  register: UseFormRegister<FormData>
+  errors: FieldErrors<FormData>
   isPending: boolean;
 }
 

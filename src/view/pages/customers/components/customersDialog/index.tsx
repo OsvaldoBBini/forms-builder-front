@@ -16,7 +16,7 @@ import type { ICustomer } from "@/app/services/customersServices/getCustomers"
 import { useCustomersDialog } from "./useCustomersDialog"
 import { Separator } from "@/components/ui/separator"
 import { Controller } from "react-hook-form"
-import { formatCpf, formatPhone, onlyDigits } from "@/utils/formatDocuments"
+import { formatBirthDate, formatCpf, formatPhone, onlyDigits } from "@/utils/formatDocuments"
 
 interface CompanyDialogInterface {
   companyId: string;
@@ -147,6 +147,37 @@ export function CustomersDialog({
                 </FieldError>
               )}
             </Field>
+
+            {!customer && (
+              <Field data-invalid={!!errors.birthDate}>
+                <Label htmlFor="birthDate">Data de nascimento</Label>
+                <Controller
+                  control={control}
+                  name="birthDate"
+                  render={({ field }) => (
+                    <Input
+                      id="birthDate"
+                      name={field.name}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      value={formatBirthDate(field.value)}
+                      onChange={(event) => field.onChange(formatBirthDate(event.target.value))}
+                      inputMode="numeric"
+                      maxLength={10}
+                      placeholder="dd/mm/aaaa"
+                      aria-invalid={!!errors.birthDate}
+                      required
+                    />
+                  )}
+                />
+                {errors.birthDate?.message && (
+                  <FieldError className="text-red-600 flex items-center gap-x-1">
+                    <XCircleIcon size={10} />
+                    {errors.birthDate.message}
+                  </FieldError>
+                )}
+              </Field>
+            )}
             
           </FieldGroup>
         </form>
