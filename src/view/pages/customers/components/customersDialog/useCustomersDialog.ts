@@ -37,12 +37,8 @@ const customerSchema = z.object({
   email: z.email('Formato de email inválido').or(z.literal('')),
   cpf: z.string().regex(/^\d{3}\.?\d{3}\.?\d{3}\-?\d{2}$/, 'Formato de CPF inválido'),
   phoneNumber: z.string().regex(/^(?:\(?([1-9]{2})\)?\s?)?(?:((?:9\d|[2-9])\d{3})\-?(\d{4}))$/, 'Formato de número de telefone inválido'),
-  birthDate: birthDateSchema.or(z.literal(""))
-})
-
-const createCustomerSchema = customerSchema.extend({
   birthDate: birthDateSchema
-});
+})
 
 type FormData = z.infer<typeof customerSchema>
 
@@ -66,7 +62,7 @@ export function useCustomersDialog({
   const { 
     handleSubmit: hookFormSubmit, register, control, reset, formState: { errors } 
   } = useForm<FormData>({
-    resolver: zodResolver(customer ? customerSchema : createCustomerSchema),
+    resolver: zodResolver(customerSchema),
     defaultValues: defaultValues
   });
 

@@ -13,9 +13,20 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
+interface CustomerColumnActions {
+  onEditCustomer: (customer: ICustomer) => void;
+  onViewResponses: (customer: ICustomer) => void;
+  onDeleteCustomer?: (customer: ICustomer) => void;
+}
+
 const customersColumnsHelper = createColumnHelper<DataTableFeatures, ICustomer>()
 
-export const columns = customersColumnsHelper.columns([
+export function createCustomersColumns({
+  onEditCustomer,
+  onViewResponses,
+  onDeleteCustomer,
+}: CustomerColumnActions) {
+  return customersColumnsHelper.columns([
   customersColumnsHelper.accessor("fullName", {
     header: ({ column }) => {
       return (
@@ -49,7 +60,7 @@ export const columns = customersColumnsHelper.columns([
   }),
   customersColumnsHelper.display({
     id: "actions",
-    cell: ({ row, table }) => {
+    cell: ({ row }) => {
       const customer = row.original
  
       return (
@@ -61,14 +72,17 @@ export const columns = customersColumnsHelper.columns([
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => table.options.meta?.onEditCustomer(customer)}>
+            <DropdownMenuItem onClick={() => onEditCustomer(customer)}>
               Editar
             </DropdownMenuItem>
-            <DropdownMenuItem>Detalhes</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onViewResponses(customer)}>
+              Detalhes
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem 
               className="text-destructive"
-              onClick={() => table.options.meta?.onDeleteCustomer(customer)}
+              disabled={!onDeleteCustomer}
+              onClick={() => onDeleteCustomer?.(customer)}
             >
               Deletar
             </DropdownMenuItem>
@@ -78,3 +92,4 @@ export const columns = customersColumnsHelper.columns([
     },
   }),
 ])
+}

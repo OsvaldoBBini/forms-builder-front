@@ -53,8 +53,8 @@ export function DataTable<TData extends RowData>({
   })
 
   return (
-    <div>
-      <div className="flex items-center justify-between py-4">
+    <div className="w-full min-w-0">
+      <div className="flex min-w-0 items-center justify-between gap-2 py-4">
         <Input
           placeholder="Filtrar..."
           value={table.state.globalFilter ?? ''}
@@ -63,8 +63,8 @@ export function DataTable<TData extends RowData>({
         />
         {addData}
       </div>
-      <div className="overflow-hidden rounded-md border">
-        <Table>
+      <div className="w-full min-w-0 rounded-md border">
+        <Table className="min-w-max">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

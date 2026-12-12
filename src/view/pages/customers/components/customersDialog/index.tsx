@@ -149,7 +149,7 @@ export function CustomersDialog({
             </Field>
 
             <Field data-invalid={!!errors.birthDate}>
-              <Label htmlFor="birthDate">Data de nascimento</Label>
+              <Label htmlFor="birthDate">Data de nascimento *</Label>
               <Controller
                 control={control}
                 name="birthDate"
@@ -165,7 +165,7 @@ export function CustomersDialog({
                     maxLength={10}
                     placeholder="dd/mm/aaaa"
                     aria-invalid={!!errors.birthDate}
-                    required={!customer}
+                    required
                   />
                 )}
               />

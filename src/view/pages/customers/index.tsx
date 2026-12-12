@@ -7,11 +7,13 @@ import { useCompany } from "@/app/hooks/useCompany";
 import { CustomersDialog } from "./components/customersDialog";
 import { useCostumers } from "@/hooks/useCostumers";
 import { Header } from "@/components/header";
+import { useNavigateTo } from "@/hooks/useNavigateTo";
 
 
 export function Customers () {
 
   const companyId = useCompany((state) => state.companyId);
+  const { handleNavigateTo } = useNavigateTo();
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [selectedCustomer, setSelectedCustomer] = useState<undefined | ICustomer>(undefined);
 
@@ -37,6 +39,13 @@ export function Customers () {
     },
   [handleModalStatus]);
 
+  const handleViewResponses = useCallback(
+    (customer: ICustomer) => {
+      handleNavigateTo(`/customers/${customer.customerId}/responses`);
+    },
+    [handleNavigateTo],
+  );
+
   return (
     <>
     <Header title="Clientes"/>
@@ -48,6 +57,7 @@ export function Customers () {
         <CustomersTable 
           handleModalStatus={handleModalStatus}
           handleSelectedCustomer={handleSelectedCustomer} 
+          handleViewResponses={handleViewResponses}
           customers={customersData} 
         /> 
       }

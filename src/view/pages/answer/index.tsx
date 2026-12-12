@@ -1,28 +1,28 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCompany } from "@/app/hooks/useCompany";
 import { useCustomer } from "@/app/hooks/useCustomer";
 import { useFields } from "@/app/hooks/useFields";
 import { getFields } from "@/app/services/formsServices/getFields";
+import { getForms } from "@/app/services/formsServices/getForms";
+import { getCompanies } from "@/app/services/companyServices/getCompanies";
 import type { FormValues } from "@/components/forms/type";
 import { Card, CardContent } from "@/components/ui/card";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { BookUser } from "lucide-react";
 import React, { useCallback, useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useParams } from "react-router-dom";
 import { useShallow } from "zustand/react/shallow";
-import type { IFieldOption } from "../builder/hooks/useFormBuilder";
+import type { IField, IFieldOption } from "../builder/hooks/useFormBuilder";
 import { useNavigateTo } from "@/hooks/useNavigateTo";
 import { Button } from "@/components/ui/button";
 import { InitialLoader } from "@/components/loaders/initialLoader";
 import { formatCpf } from "@/utils/formatDocuments";
-import { formsServices } from "@/app/services/formsServices";
-import type { IAnalyzeResponsesRequest } from "@/app/services/formsServices/analyzeResponses";
 import { triggerToast } from "@/utils/toaster";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
+import { useAnswerServices } from "./useAnswerServices";
 
 export function Answer() {
 
@@ -30,8 +30,10 @@ export function Answer() {
   const { handleNavigateTo } = useNavigateTo();
   
   const companyId = useCompany((state) => state.companyId);
-  const { formId, answerId } = useParams<{ formId: string; answerId: string }>();
-  const { customer } = useCustomer(useShallow(state => ({ customer: state.customer })));
+  const { formId } = useParams<{ formId: string }>();
+  const { customer, setCustomer } = useCustomer(
+    useShallow((state) => ({ customer: state.customer, setCustomer: state.setCustomer })),
+  );
 
   const { data: formFields, isPending: isFormPending, isFetching: isFetchingForm } = useQuery({
     queryKey: ['getFields', companyId, formId],
@@ -40,6 +42,18 @@ export function Answer() {
     refetchOnMount: "always"
   });
   const isLoadingForm = isFormPending || isFetchingForm;
+  const { data: companies } = useQuery({
+    queryKey: ["getCompanies"],
+    queryFn: getCompanies,
+    enabled: Boolean(companyId),
+  });
+  const { data: forms } = useQuery({
+    queryKey: ["getForms", companyId],
+    queryFn: () => getForms(companyId as string),
+    enabled: Boolean(companyId),
+  });
+  const companyCnpj = companies?.find((company) => company.companyId === companyId)?.cnpj;
+  const formName = forms?.find((form) => form.formId === formId)?.formName ?? formId ?? "";
 
   const questionFields = useMemo(
     () => formFields?.fields ?? [],
@@ -51,20 +65,22 @@ export function Answer() {
   const isAiEnabled = formFields?.aiPrompt.enabled === true && hasAiFields;
   const hasSignatureField = questionFields.some((field) => field.fieldType === "signature");
   const requiresAiAnalysisBeforeSignature = isAiEnabled && hasSignatureField;
+  const requiresAiAnalysisBeforeSave = isAiEnabled;
   const [additionalObservations, setAdditionalObservations] = React.useState<string | null>(null);
   const [analysisAttempted, setAnalysisAttempted] = React.useState(false);
   const [analysisComplete, setAnalysisComplete] = React.useState(false);
 
-  const dependency = useMemo(() => { return questionFields.flatMap((field) => 
-    { 
-      const haveDependency = (field.options ?? []).flatMap((option: IFieldOption) => {
-       const dependentFileId = option?.linkedToAnotherQuestion?.fieldId
-       return dependentFileId ? [{ ...option, fieldId: field.fieldId }] : []
-      });
-      return haveDependency
-    }
-  )
-  }, [questionFields]);
+  const dependency = useMemo(
+    () =>
+      questionFields.flatMap((field) =>
+        (field.options ?? []).flatMap((option: IFieldOption) =>
+          option.linkedToAnotherQuestion?.fieldId
+            ? [{ ...option, fieldId: field.fieldId }]
+            : [],
+        ),
+      ),
+    [questionFields],
+  );
 
   
   const { register, control, handleSubmit: hookFormSubmit } = useForm<FormValues>({
@@ -76,32 +92,26 @@ export function Answer() {
     name: "answers",
   });
 
-  const handleDisabled = useCallback((field: any) => {
-    const hasFileId = dependency.find((item: any) => item.linkedToAnotherQuestion?.fieldId === field.fieldId)
-
-    const currentAnswer = hasFileId && answers[hasFileId.fieldId]
-    const unlockFieldAnswer = hasFileId && hasFileId.value
-    
-    return currentAnswer !== unlockFieldAnswer
-  }, [dependency, answers])
-
-  const { mutate: analyzeResponses, isPending: isAnalyzing } = useMutation({
-    mutationKey: ["analyzeResponses", companyId, formId],
-    mutationFn: (payload: IAnalyzeResponsesRequest) => {
-      if (!companyId || !formId) {
-        throw new Error("Não foi possível identificar o formulário para análise");
-      }
-
-      return formsServices.analyzeResponses(companyId, formId, payload);
+  const handleDisabled = useCallback(
+    (field: IField) => {
+      const fieldDependency = dependency.find(
+        (item) => item.linkedToAnotherQuestion?.fieldId === field.fieldId,
+      );
+      return Boolean(
+        fieldDependency && answers[fieldDependency.fieldId] !== fieldDependency.value,
+      );
     },
-    onSuccess: setAdditionalObservations,
-    onError: () => {
-      triggerToast({
-        toastType: "error",
-        toastMessage: "A análise falhou. Você pode continuar e preencher as observações adicionais.",
-      });
-    },
-    onSettled: () => setAnalysisComplete(true),
+    [dependency, answers],
+  );
+
+  const { analyze, isAnalyzing, save, isSaving } = useAnswerServices({
+    companyId,
+    customer,
+    formId,
+    formName,
+    fields: questionFields,
+    companyCnpj,
+    isFieldDisabled: handleDisabled,
   });
 
   const handleAnalyze = (data: FormValues) => {
@@ -140,7 +150,15 @@ export function Answer() {
       return;
     }
 
-    analyzeResponses({ answers: analysisAnswers });
+    void analyze({ answers: analysisAnswers })
+      .then(setAdditionalObservations)
+      .catch(() => {
+        triggerToast({
+          toastType: "error",
+          toastMessage: "A análise falhou. Você pode continuar e preencher as observações adicionais.",
+        });
+      })
+      .finally(() => setAnalysisComplete(true));
   };
 
   const handleSubmit = hookFormSubmit(async (data: FormValues, event) => {
@@ -150,19 +168,35 @@ export function Answer() {
       return;
     }
 
-    if (requiresAiAnalysisBeforeSignature && (!analysisComplete || isAnalyzing)) {
+    if (requiresAiAnalysisBeforeSave && (!analysisComplete || isAnalyzing)) {
       triggerToast({
         toastType: "error",
-        toastMessage: "Avalie as respostas antes de assinar e salvar.",
+        toastMessage: "Avalie as respostas antes de salvar.",
       });
       return;
     }
 
-    console.log({data, answerId});
+    try {
+      await save({ values: data, iaAnalysis: additionalObservations ?? "" });
+      triggerToast({
+        toastType: "success",
+        toastMessage: "Resposta salva com sucesso.",
+      });
+      setCustomer(null);
+      handleNavigateTo("/");
+    } catch (error) {
+      triggerToast({
+        toastType: "error",
+        toastMessage: error instanceof Error
+          ? error.message
+          : "Não foi possível salvar a resposta. Tente novamente.",
+      });
+    }
   });
 
-  const handleCancel = (e: any) => {
+  const handleCancel = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    setCustomer(null);
     handleNavigateTo("/");
   };
 
@@ -178,6 +212,7 @@ export function Answer() {
               id="additional-observations"
               value={additionalObservations}
               onChange={(event) => setAdditionalObservations(event.target.value)}
+              maxLength={1000}
               className="min-h-32 resize-y"
             />
           </Field>
@@ -238,26 +273,27 @@ export function Answer() {
             {!hasSignatureField && additionalObservationsCard}
 
             <div className="flex justify-end gap-2">
-              <Button variant="destructive" onClick={handleCancel}>Cancelar</Button>
+              <Button variant="destructive" onClick={handleCancel} disabled={isSaving}>Cancelar</Button>
               {isAiEnabled &&
                 (!analysisAttempted || isAnalyzing) && (
                 <Button
                   type="submit"
                   variant="outline"
                   value="analyze"
-                  disabled={isAnalyzing}
+                  disabled={isAnalyzing || isSaving}
                 >
                   {isAnalyzing && <Spinner data-icon="inline-start" />}
                   {isAnalyzing ? "Analisando..." : "Avaliar"}
                 </Button>
               )}
-              {(!requiresAiAnalysisBeforeSignature || analysisComplete) && (
+              {(!requiresAiAnalysisBeforeSave || analysisComplete) && (
                 <Button
                   type="submit"
                   form="answer"
-                  disabled={isAnalyzing}
+                  disabled={isAnalyzing || isSaving}
                 >
-                  Salvar
+                  {isSaving && <Spinner data-icon="inline-start" />}
+                  {isSaving ? "Salvando..." : "Salvar"}
                 </Button>
               )}
             </div>

@@ -10,10 +10,12 @@ import { CompanySwitcher } from './components/companySwitcher';
 import { CompanyDialog } from './components/companyDialog';
 import { UserSession } from './components/userSession';
 import { InitialLoader } from '@/components/loaders/initialLoader';
-import { BookUser, Form, House } from 'lucide-react';
+import { BookUser, Form, Plus } from 'lucide-react';
 import { useAppLayout } from './useAppLayout';
 import { useNavigateTo } from '@/hooks/useNavigateTo';
 import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { NewAnswerDialog } from '@/view/pages/home/components/newAnswerDialog';
 
 export function AppLayout() {
 
@@ -28,6 +30,7 @@ export function AppLayout() {
   } = useAppLayout();
 
   const { handleNavigateTo } = useNavigateTo();
+  const [isNewAnswerOpen, setIsNewAnswerOpen] = useState(false);
 
   return (
     <div className="overflow-x-hidden">
@@ -58,9 +61,12 @@ export function AppLayout() {
                   <SidebarGroupContent className="flex flex-col gap-2">
                     <SidebarMenu>
                       <SidebarMenuItem>
-                        <SidebarMenuButton onClick={() => handleNavigateTo('/')}>
-                          <House />
-                          <span>Visão Geral</span>
+                        <SidebarMenuButton
+                          onClick={() => setIsNewAnswerOpen(true)}
+                          tooltip="Nova resposta"
+                        >
+                          <Plus />
+                          <span>Nova resposta</span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                       <SidebarMenuItem>
@@ -85,12 +91,12 @@ export function AppLayout() {
             </Sidebar>
               { 
                 companies && companies.length > 0 && 
-                <SidebarInset>
+                <SidebarInset className="min-w-0">
                   <div className='p-1'>
                     <SidebarTrigger/>
                   </div>  
-                  <div className="w-full flex justify-center">
-                    <div className='w-[90%]'>
+                  <div className="flex w-full min-w-0 justify-center">
+                    <div className="w-[90%] min-w-0 max-w-full">
                       <Outlet/>
                     </div>
                   </div>
@@ -105,6 +111,12 @@ export function AppLayout() {
             description='Para avançar é necessário cadastrar a sua primeira empresa'
             companyToUpdate={null}
           />
+          {isNewAnswerOpen && (
+            <NewAnswerDialog
+              open={isNewAnswerOpen}
+              onClose={() => setIsNewAnswerOpen(false)}
+            />
+          )}
         </>
       }
     </div>

@@ -46,7 +46,9 @@ export function NewAnswerDialog({ open, onClose }: NewAnswerDialogProps) {
 
   const handleStartAnswer = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    handleNavigateTo(`/new-answer/${selectedForm?.formId}/${crypto.randomUUID()}`);
+    if (!selectedForm || !customer) return;
+    onClose();
+    handleNavigateTo(`/new-answer/${selectedForm.formId}`);
   }
 
   return (
@@ -141,7 +143,7 @@ export function NewAnswerDialog({ open, onClose }: NewAnswerDialogProps) {
             onClose()
           }} 
           variant="destructive">Cancelar</Button>
-          <Button type="submit" form="new-answer-form">
+          <Button type="submit" form="new-answer-form" disabled={!selectedForm || !customer}>
             Iniciar Resposta
           </Button>
         </DialogFooter>

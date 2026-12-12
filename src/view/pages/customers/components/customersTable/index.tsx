@@ -1,26 +1,34 @@
 import type { ICustomer } from "@/app/services/customersServices/getCustomers"
 import { DataTable } from "@/components/ui/data-table"
-import { columns } from "./customersTableColumns"
+import { createCustomersColumns } from "./customersTableColumns"
 import { Button } from "@/components/ui/button"
 
 interface CustomersTableProps {
   handleModalStatus: () => void
   customers: ICustomer[],
   handleSelectedCustomer: (customer: ICustomer) => void
+  handleViewResponses: (customer: ICustomer) => void
 }
 
-export function CustomersTable({ customers, handleSelectedCustomer, handleModalStatus }: CustomersTableProps) {
+export function CustomersTable({
+  customers,
+  handleSelectedCustomer,
+  handleViewResponses,
+  handleModalStatus,
+}: CustomersTableProps) {
+  const columns = createCustomersColumns({
+    onEditCustomer: handleSelectedCustomer,
+    onViewResponses: handleViewResponses,
+  });
+
   return (
-    <div>
+    <div className="w-full min-w-0">
       <DataTable columns={columns} data={customers} 
         addData={
           <Button variant="default" onClick={handleModalStatus}>
             Cadastrar cliente
           </Button>
         }
-        meta={{
-          onEditCustomer: (customer: ICustomer) => {handleSelectedCustomer(customer)}
-        }}
       />
     </div>
   )

@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldSet } from "@/components/ui/field";
 import type { FormValues } from "./type";
+import { SIGNATURE_CONSENT_TEXT } from "./signatureConsent";
 
 export const DEFAULT_SIGNATURE_FIELD_LABEL = "Assinatura";
-export const DEFAULT_SIGNATURE_CONSENT_LABEL =
-  "Declaro que li e concordo com as informações acima.";
 
 interface IFormsSignatureField {
   control?: Control<FormValues>;
@@ -48,7 +47,7 @@ export function FormsSignatureField({
           htmlFor={`signature-consent-${name?.replace(/\W/g, "-") ?? "preview"}`}
           className="font-normal"
         >
-          {DEFAULT_SIGNATURE_CONSENT_LABEL}
+          {SIGNATURE_CONSENT_TEXT}
         </FieldLabel>
       </Field>
 
