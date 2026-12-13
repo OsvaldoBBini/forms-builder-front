@@ -1,6 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table"
 import type { DataTableFeatures } from "@/components/ui/data-table-features"
 import { ArrowUpDown, MoreHorizontal } from "lucide-react"
+import { Spinner } from "@/components/ui/spinner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,6 +16,12 @@ export interface IForms {
   formId: string;
   formName: string;
   createdAt: string;
+}
+
+interface FormsTableMeta {
+  onEditForm?: (form: IForms) => void;
+  onDeleteForm?: (formId: string) => void;
+  deletingFormId?: string;
 }
 
 const customersColumnsHelper = createColumnHelper<DataTableFeatures, IForms>()
@@ -40,6 +47,8 @@ export const columns = customersColumnsHelper.columns([
     id: "actions",
     cell: ({row, table}) => {
       const form = row.original
+      const meta = table.options.meta as FormsTableMeta | undefined;
+      const isDeleting = meta?.deletingFormId === form.formId
 
       return (
         <DropdownMenu>
@@ -50,15 +59,24 @@ export const columns = customersColumnsHelper.columns([
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => table.options.meta?.onEditForm(form)}>
+            <DropdownMenuItem onClick={() => meta?.onEditForm?.(form)}>
               Editar
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem 
               className="text-destructive"
-              onClick={() => console.log} // soft delete
+              disabled={isDeleting}
+              onSelect={(event) => {
+                if (isDeleting) {
+                  event.preventDefault();
+                  return;
+                }
+                meta?.onDeleteForm?.(form.formId);
+                event.preventDefault();
+              }}
             >
-              Deletar
+              {isDeleting && <Spinner />}
+              {isDeleting ? "Deletando..." : "Deletar"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

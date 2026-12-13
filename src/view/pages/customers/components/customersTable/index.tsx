@@ -8,17 +8,20 @@ interface CustomersTableProps {
   customers: ICustomer[],
   handleSelectedCustomer: (customer: ICustomer) => void
   handleViewResponses: (customer: ICustomer) => void
+  handleDeleteCustomer: (customer: ICustomer) => void
 }
 
 export function CustomersTable({
   customers,
   handleSelectedCustomer,
   handleViewResponses,
+  handleDeleteCustomer,
   handleModalStatus,
 }: CustomersTableProps) {
   const columns = createCustomersColumns({
     onEditCustomer: handleSelectedCustomer,
     onViewResponses: handleViewResponses,
+    onDeleteCustomer: handleDeleteCustomer,
   });
 
   return (

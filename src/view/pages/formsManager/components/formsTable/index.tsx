@@ -7,9 +7,17 @@ interface IFormsTable {
   forms: IForms[];
   onOpenModal: () => void;
   onEditForm: (form: IForm) => void;
+  onDeleteForm: (formId: string) => void;
+  deletingFormId?: string;
 }
 
-export function FormsTable ({ forms, onOpenModal, onEditForm }: IFormsTable) {
+export function FormsTable ({
+  forms,
+  onOpenModal,
+  onEditForm,
+  onDeleteForm,
+  deletingFormId,
+}: IFormsTable) {
   return (
     <DataTable 
       columns={columns} 
@@ -20,7 +28,9 @@ export function FormsTable ({ forms, onOpenModal, onEditForm }: IFormsTable) {
         </Button>
       }
       meta={{
-        onEditForm: (form: IForm) => onEditForm(form)
+        onEditForm: (form: IForm) => onEditForm(form),
+        onDeleteForm,
+        deletingFormId,
       }}
     />
   )
