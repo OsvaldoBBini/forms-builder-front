@@ -1,0 +1,341 @@
+{
+  "service": {
+    "service": "formsbuilderfront",
+    "serviceObject": {
+      "name": "formsbuilderfront"
+    },
+    "provider": {
+      "name": "aws",
+      "region": "us-east-1",
+      "stage": "dev",
+      "versionFunctions": true,
+      "compiledCloudFormationTemplate": {
+        "AWSTemplateFormatVersion": "2010-09-09",
+        "Description": "The AWS CloudFormation template for this Serverless application",
+        "Resources": {
+          "FrontendBucket": {
+            "Type": "AWS::S3::Bucket",
+            "DeletionPolicy": "Retain",
+            "Properties": {
+              "BucketName": "formsbuilderfront-dev-build",
+              "PublicAccessBlockConfiguration": {
+                "BlockPublicAcls": true,
+                "BlockPublicPolicy": true,
+                "IgnorePublicAcls": true,
+                "RestrictPublicBuckets": true
+              },
+              "BucketEncryption": {
+                "ServerSideEncryptionConfiguration": [
+                  {
+                    "ServerSideEncryptionByDefault": {
+                      "SSEAlgorithm": "AES256"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "CloudFrontOriginAccessControl": {
+            "Type": "AWS::CloudFront::OriginAccessControl",
+            "Properties": {
+              "OriginAccessControlConfig": {
+                "Name": "formsbuilderfront-dev-oac",
+                "OriginAccessControlOriginType": "s3",
+                "SigningBehavior": "always",
+                "SigningProtocol": "sigv4"
+              }
+            }
+          },
+          "FrontendBucketPolicy": {
+            "Type": "AWS::S3::BucketPolicy",
+            "Properties": {
+              "Bucket": {
+                "Ref": "FrontendBucket"
+              },
+              "PolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowCloudFrontServicePrincipalReadOnly",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "cloudfront.amazonaws.com"
+                    },
+                    "Action": "s3:GetObject",
+                    "Resource": {
+                      "Fn::Sub": "${FrontendBucket.Arn}/*"
+                    },
+                    "Condition": {
+                      "StringEquals": {
+                        "AWS:SourceArn": {
+                          "Fn::Sub": "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "FrontendDistribution": {
+            "Type": "AWS::CloudFront::Distribution",
+            "Properties": {
+              "DistributionConfig": {
+                "Enabled": true,
+                "DefaultRootObject": "index.html",
+                "HttpVersion": "http2and3",
+                "Origins": [
+                  {
+                    "Id": "S3FrontendOrigin",
+                    "DomainName": {
+                      "Fn::GetAtt": [
+                        "FrontendBucket",
+                        "RegionalDomainName"
+                      ]
+                    },
+                    "OriginAccessControlId": {
+                      "Fn::GetAtt": [
+                        "CloudFrontOriginAccessControl",
+                        "Id"
+                      ]
+                    },
+                    "S3OriginConfig": {}
+                  }
+                ],
+                "DefaultCacheBehavior": {
+                  "TargetOriginId": "S3FrontendOrigin",
+                  "ViewerProtocolPolicy": "redirect-to-https",
+                  "Compress": true,
+                  "AllowedMethods": [
+                    "GET",
+                    "HEAD",
+                    "OPTIONS"
+                  ],
+                  "CachedMethods": [
+                    "GET",
+                    "HEAD"
+                  ],
+                  "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6"
+                },
+                "CustomErrorResponses": [
+                  {
+                    "ErrorCode": 403,
+                    "ResponseCode": 200,
+                    "ResponsePagePath": "/index.html",
+                    "ErrorCachingMinTTL": 10
+                  },
+                  {
+                    "ErrorCode": 404,
+                    "ResponseCode": 200,
+                    "ResponsePagePath": "/index.html",
+                    "ErrorCachingMinTTL": 10
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "Outputs": {
+          "ServerlessDeploymentBucketName": {
+            "Value": "serverless-framework-deployments-us-east-1-6be369b8-e7f8",
+            "Export": {
+              "Name": "sls-formsbuilderfront-dev-ServerlessDeploymentBucketName"
+            }
+          },
+          "FrontendBucketName": {
+            "Value": {
+              "Ref": "FrontendBucket"
+            }
+          },
+          "CloudFrontDomainName": {
+            "Value": {
+              "Fn::GetAtt": [
+                "FrontendDistribution",
+                "DomainName"
+              ]
+            }
+          },
+          "CloudFrontDistributionId": {
+            "Value": {
+              "Ref": "FrontendDistribution"
+            }
+          }
+        }
+      }
+    },
+    "custom": {
+      "bucketName": "formsbuilderfront-dev-build",
+      "buildDir": "dist"
+    },
+    "pluginsData": {},
+    "functions": {},
+    "resources": {
+      "Resources": {
+        "FrontendBucket": {
+          "Type": "AWS::S3::Bucket",
+          "DeletionPolicy": "Retain",
+          "Properties": {
+            "BucketName": "formsbuilderfront-dev-build",
+            "PublicAccessBlockConfiguration": {
+              "BlockPublicAcls": true,
+              "BlockPublicPolicy": true,
+              "IgnorePublicAcls": true,
+              "RestrictPublicBuckets": true
+            },
+            "BucketEncryption": {
+              "ServerSideEncryptionConfiguration": [
+                {
+                  "ServerSideEncryptionByDefault": {
+                    "SSEAlgorithm": "AES256"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "CloudFrontOriginAccessControl": {
+          "Type": "AWS::CloudFront::OriginAccessControl",
+          "Properties": {
+            "OriginAccessControlConfig": {
+              "Name": "formsbuilderfront-dev-oac",
+              "OriginAccessControlOriginType": "s3",
+              "SigningBehavior": "always",
+              "SigningProtocol": "sigv4"
+            }
+          }
+        },
+        "FrontendBucketPolicy": {
+          "Type": "AWS::S3::BucketPolicy",
+          "Properties": {
+            "Bucket": {
+              "Ref": "FrontendBucket"
+            },
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "AllowCloudFrontServicePrincipalReadOnly",
+                  "Effect": "Allow",
+                  "Principal": {
+                    "Service": "cloudfront.amazonaws.com"
+                  },
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "${FrontendBucket.Arn}/*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "AWS:SourceArn": {
+                        "Fn::Sub": "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "FrontendDistribution": {
+          "Type": "AWS::CloudFront::Distribution",
+          "Properties": {
+            "DistributionConfig": {
+              "Enabled": true,
+              "DefaultRootObject": "index.html",
+              "HttpVersion": "http2and3",
+              "Origins": [
+                {
+                  "Id": "S3FrontendOrigin",
+                  "DomainName": {
+                    "Fn::GetAtt": [
+                      "FrontendBucket",
+                      "RegionalDomainName"
+                    ]
+                  },
+                  "OriginAccessControlId": {
+                    "Fn::GetAtt": [
+                      "CloudFrontOriginAccessControl",
+                      "Id"
+                    ]
+                  },
+                  "S3OriginConfig": {}
+                }
+              ],
+              "DefaultCacheBehavior": {
+                "TargetOriginId": "S3FrontendOrigin",
+                "ViewerProtocolPolicy": "redirect-to-https",
+                "Compress": true,
+                "AllowedMethods": [
+                  "GET",
+                  "HEAD",
+                  "OPTIONS"
+                ],
+                "CachedMethods": [
+                  "GET",
+                  "HEAD"
+                ],
+                "CachePolicyId": "658327ea-f89d-4fab-a63d-7e88639e58f6"
+              },
+              "CustomErrorResponses": [
+                {
+                  "ErrorCode": 403,
+                  "ResponseCode": 200,
+                  "ResponsePagePath": "/index.html",
+                  "ErrorCachingMinTTL": 10
+                },
+                {
+                  "ErrorCode": 404,
+                  "ResponseCode": 200,
+                  "ResponsePagePath": "/index.html",
+                  "ErrorCachingMinTTL": 10
+                }
+              ]
+            }
+          }
+        }
+      },
+      "Outputs": {
+        "FrontendBucketName": {
+          "Value": {
+            "Ref": "FrontendBucket"
+          }
+        },
+        "CloudFrontDomainName": {
+          "Value": {
+            "Fn::GetAtt": [
+              "FrontendDistribution",
+              "DomainName"
+            ]
+          }
+        },
+        "CloudFrontDistributionId": {
+          "Value": {
+            "Ref": "FrontendDistribution"
+          }
+        }
+      }
+    },
+    "configValidationMode": "warn",
+    "serviceFilename": "serverless",
+    "initialServerlessConfig": {
+      "org": "osvaldobazzanbini",
+      "service": "formsbuilderfront",
+      "provider": {
+        "$ref": "$[\"service\"][\"provider\"]"
+      },
+      "custom": {
+        "$ref": "$[\"service\"][\"custom\"]"
+      },
+      "resources": {
+        "$ref": "$[\"service\"][\"resources\"]"
+      }
+    },
+    "appId": null,
+    "org": "osvaldobazzanbini",
+    "orgId": null,
+    "layers": {}
+  },
+  "package": {
+    "artifactDirectoryName": "serverless/formsbuilderfront/dev/1797976112847-2026-12-22T21:48:32.847Z",
+    "artifact": ""
+  }
+}
