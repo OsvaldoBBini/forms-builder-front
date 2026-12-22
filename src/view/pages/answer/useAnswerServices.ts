@@ -25,7 +25,7 @@ interface SaveResponseInput {
 }
 
 function isSignatureAnswer(
-  value: FormValues["answers"][string],
+  value: FormValues["answers"][string] | undefined,
 ): value is { signature: string; consent: boolean } {
   return Boolean(
     value &&

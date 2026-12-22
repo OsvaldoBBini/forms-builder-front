@@ -12,12 +12,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { XCircleIcon } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
-import type { UseFormRegister } from "node_modules/react-hook-form/dist/types/form"
-import type { FieldErrors } from "node_modules/react-hook-form/dist/types/errors"
+import type { FieldErrors } from "react-hook-form"
 import { Spinner } from "@/components/ui/spinner"
 import { useNavigateTo } from "@/hooks/useNavigateTo"
 import { FORM_NAME_MAX_LENGTH } from "@/utils/formNameValidation"
 import type { FormData } from "../../hooks/useSaveForm"
+import type { UseFormRegister } from "react-hook-form"
 
 interface FormSaveInterface {
   open: boolean;
